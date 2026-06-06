@@ -1,0 +1,14 @@
+# LangGraph
+langgraph>=0.2.0
+
+# LLM 调用（OpenAI 兼容）
+langchain-openai>=0.3.0
+
+# UI
+streamlit>=1.40.0
+
+# HTTP 请求（Semantic Scholar API）
+requests>=2.31.0
+
+# 可选：Word 导出
+python-docx>=1.1.0
