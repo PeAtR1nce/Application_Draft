@@ -94,9 +94,8 @@ def build_main_graph() -> object:
     checkpointer = MemorySaver()
     graph = builder.compile(
         checkpointer=checkpointer,
-        # 在 global_review 节点之前注册中断
-        # （子图的 review_node 中断会自动冒泡，无需在此注册）
-        interrupt_before=["global_review"],
+        # 子图的 review_node 中断会自动冒泡；
+        # global_review 节点内部已调用 interrupt()，无需 interrupt_before
     )
 
     return graph

@@ -245,6 +245,10 @@ def render_chapter_review_stage() -> None:
                 run_graph_until_interrupt(resume_value=feedback)
             st.rerun()
 
+    # ── 时间旅行面板 ──
+    st.divider()
+    _render_time_travel_panel()
+
 
 def render_global_review_stage() -> None:
     """渲染终审/全文预览界面。
@@ -624,7 +628,7 @@ def _render_time_travel_panel() -> None:
             st.info("暂无历史检查点。完成章节审核后，检查点将自动保存。")
             return
 
-        st.caption(f"共 {len(history)} 个检查点（最新状态在最上方）")
+        st.caption(f"共 {len(history)} 个检查点（最新状态在最下方）")
 
         # 获取当前检查点 ID，用于标记
         current_snapshot = graph.get_state(config)
@@ -784,6 +788,10 @@ def render_export_stage() -> None:
         st.info("Word 导出需要 python-docx 库，请安装后使用。")
     except Exception as e:
         st.warning(f"Word 导出失败: {e}")
+
+    # ── 时间旅行面板 ──
+    st.divider()
+    _render_time_travel_panel()
 
 
 def _render_full_preview_embedded() -> None:

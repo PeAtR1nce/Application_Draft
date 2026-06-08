@@ -99,6 +99,7 @@ class ProposalState(MessagesState):
     full_proposal: str
     global_review_feedback: str
     global_review_approved: bool
+    global_route_target: str
 
     # LangGraph 内置
     is_last_step: IsLastStep

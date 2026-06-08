@@ -56,7 +56,10 @@ def generate_draft_node(state: dict[str, Any]) -> dict[str, Any]:
         chapter_summaries=chapter_summaries,
     )
 
-    # 调用 LLM（含错误处理）
+
+
+    '''
+     #调用 LLM（含错误处理）
     try:
         llm = get_llm(model=LLM_MODEL, temperature=0.7)
         response = llm.invoke([
@@ -66,6 +69,24 @@ def generate_draft_node(state: dict[str, Any]) -> dict[str, Any]:
         draft = response.content.strip()
     except Exception as e:
         draft = f"[生成失败，请重新审核或提供修改意见]\n错误信息：{e}"
+    '''
+
+    
+    # 测试用例！！！
+    _chapter_title = ""
+    # 测试用例！！！
+    for _cid, _title in CHAPTER_ORDER:
+        # 测试用例！！！
+        if _cid == chapter_id:
+            # 测试用例！！！
+            _chapter_title = _title
+            # 测试用例！！！
+            break
+    # 测试用例！！！
+    draft = f"这是{_chapter_title}，仅用于测试"
+    
+
+
 
     # 创建章节数据
     chapter_data = ChapterData()
@@ -182,6 +203,10 @@ def revise_draft_node(state: dict[str, Any]) -> dict[str, Any]:
         f"请根据修改意见修订上文。"
     )
 
+
+
+    
+    '''
     # 调用 LLM（含错误处理）
     try:
         llm = get_llm(model=LLM_MODEL, temperature=0.7)
@@ -196,6 +221,31 @@ def revise_draft_node(state: dict[str, Any]) -> dict[str, Any]:
             f"[修订失败，请重新审核或修改意见]\n"
             f"错误信息：{e}"
         )
+    '''
+
+
+    
+    # 测试用例！！！
+    _chapter_title = ""
+    # 测试用例！！！
+    for _cid, _title in CHAPTER_ORDER:
+        # 测试用例！！！
+        if _cid == chapter_id:
+            # 测试用例！！！
+            _chapter_title = _title
+            # 测试用例！！！
+            break
+    # 测试用例！！！
+    _new_version = chapter_data.version + 1
+    # 测试用例！！！
+    revised_draft = f"这是{_chapter_title}第{_new_version}版草稿"
+    
+
+
+
+
+
+
 
     # 将当前草稿存入历史版本存档（修订前存档旧版）
     chapter_data.draft_history.append({
