@@ -1,22 +1,22 @@
 """主图组装模块。
 
 编排完整流程：
-START → parse_intent → retrieve_papers → route_next_chapter
-                                              │
-                                    ┌─────────┴─────────┐
-                                    │                    │
-                              chapter_subgraph    finalize_proposal
-                                    │                    │
-                                    ▼                    ▼
-                           route_next_chapter      global_review
-                                                        │
-                                                  ┌─────┴─────┐
-                                              approved    not_approved
-                                                  │         │
-                                                END  process_global_feedback
-                                                          │
-                                                          ▼
-                                                  route_next_chapter
+START → parse_intent → route_next_chapter
+                              │
+                    ┌─────────┴─────────┐
+                    │                    │
+              chapter_subgraph    finalize_proposal
+                    │                    │
+                    ▼                    ▼
+           route_next_chapter      global_review
+                                        │
+                                  ┌─────┴─────┐
+                              approved    not_approved
+                                  │         │
+                                END  process_global_feedback
+                                          │
+                                          ▼
+                                  route_next_chapter
 """
 
 from langgraph.checkpoint.memory import MemorySaver
@@ -27,7 +27,6 @@ from src.graph.nodes import (
     global_review_node,
     parse_intent_node,
     process_global_feedback_node,
-    retrieve_papers_node,
     route_next_chapter_node,
 )
 from src.graph.subgraph import build_chapter_subgraph
@@ -38,7 +37,7 @@ def build_main_graph() -> object:
     """构建并编译主图。
 
     主图包含：
-    - 解析意图、文献检索、章节循环路由、整合全文、终审等节点
+    - 解析意图、章节循环路由、整合全文、终审等节点
     - 章节子图作为一个复合节点注册
     - 终审后的反馈处理路径
 
@@ -53,7 +52,6 @@ def build_main_graph() -> object:
 
     # ── 注册主图节点 ──
     builder.add_node("parse_intent", parse_intent_node)
-    builder.add_node("retrieve_papers", retrieve_papers_node)
     builder.add_node("route_next_chapter", route_next_chapter_node)
     builder.add_node("finalize_proposal", finalize_proposal_node)
     builder.add_node("global_review", global_review_node)
@@ -61,8 +59,7 @@ def build_main_graph() -> object:
 
     # ── 连接边 ──
     builder.add_edge(START, "parse_intent")
-    builder.add_edge("parse_intent", "retrieve_papers")
-    builder.add_edge("retrieve_papers", "route_next_chapter")
+    builder.add_edge("parse_intent", "route_next_chapter")
 
     # route_next_chapter 的条件路由
     builder.add_conditional_edges(

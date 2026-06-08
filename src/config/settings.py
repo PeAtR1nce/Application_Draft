@@ -8,19 +8,13 @@
 # DashScope OpenAI 兼容 API 端点
 LLM_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 # 请替换为您的 DashScope API Key
-LLM_API_KEY = "API_KEY"
+LLM_API_KEY = "sk-2caf93a70e7b440ab430b3d637172295"#193AKI_KEY
 # 模型名称
 LLM_MODEL = "qwen3.6-plus"
 # 生成温度（创造性写作稍高，结构化内容偏低）
 LLM_TEMPERATURE = 0.7
-# 最大输出 token 数
-LLM_MAX_TOKENS = 4096
-
-# ===== 检索配置 =====
-# Semantic Scholar API 端点
-SEMANTIC_SCHOLAR_API_URL = "https://api.semanticscholar.org/graph/v1/paper/search"
-# 检索论文数量
-PAPER_COUNT = 10
+# 最大输出 token 数（增至 8192 确保长章节如"立项依据"完整输出）
+LLM_MAX_TOKENS = 8192
 
 # ===== 章节定义 =====
 # 章节编号 -> (编号, 标题) 有序映射

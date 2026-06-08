@@ -4,10 +4,29 @@
 包含主图状态 ProposalState 和章节子图状态 ChapterSubgraphState。
 """
 
-from typing import Any
+from typing import Annotated, Any
 
 from langgraph.graph import MessagesState
 from langgraph.managed import IsLastStep
+
+
+def _merge_chapters(
+    existing: dict[str, dict[str, Any]],
+    updates: dict[str, dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """合并 chapters 字典：保留已有章节，仅更新/新增传入的章节。
+
+    LangGraph 默认对 dict 使用覆盖行为，会导致逐章节生成时
+    之前章节数据被后续章节覆盖。本函数作为 Annotated reducer
+    确保每次返回只含当前章节的 dict 也能正确累积所有章节。
+    """
+    if not existing:
+        return updates if updates else {}
+    if not updates:
+        return existing
+    merged = dict(existing)
+    merged.update(updates)
+    return merged
 
 
 class ChapterData:
@@ -16,6 +35,7 @@ class ChapterData:
     Attributes:
         draft: 当前草稿内容（Markdown 格式）
         version: 版本号，每次修改递增
+        draft_history: 历史版本存档，每项为 {"version": int, "draft": str}
         conversation_history: 用户与系统的对话历史
         approved: 是否已通过审核
     """
@@ -23,6 +43,7 @@ class ChapterData:
     def __init__(self) -> None:
         self.draft: str = ""
         self.version: int = 0
+        self.draft_history: list[dict[str, str | int]] = []
         self.conversation_history: list[dict[str, str]] = []
         self.approved: bool = False
 
@@ -30,6 +51,7 @@ class ChapterData:
         return {
             "draft": self.draft,
             "version": self.version,
+            "draft_history": self.draft_history,
             "conversation_history": self.conversation_history,
             "approved": self.approved,
         }
@@ -39,6 +61,7 @@ class ChapterData:
         chapter = cls()
         chapter.draft = data.get("draft", "")
         chapter.version = data.get("version", 0)
+        chapter.draft_history = data.get("draft_history", [])
         chapter.conversation_history = data.get("conversation_history", [])
         chapter.approved = data.get("approved", False)
         return chapter
@@ -49,7 +72,6 @@ class ProposalState(MessagesState):
 
     分层设计：
     - 用户输入层: user_input, research_topic, keywords
-    - 文献层: papers, formatted_references
     - 章节数据层: chapters (dict[章节编号 -> ChapterData.to_dict()])
     - 流控层: current_chapter, completed_chapters, all_chapters_complete, next_action
     - 中断层: interrupt_payload (当前待审核的草稿信息)
@@ -61,12 +83,8 @@ class ProposalState(MessagesState):
     research_topic: str
     keywords: list[str]
 
-    # 文献层
-    papers: list[dict[str, Any]]
-    formatted_references: str
-
-    # 章节数据层
-    chapters: dict[str, dict[str, Any]]
+    # 章节数据层（使用合并 reducer，避免逐章节生成时覆盖之前数据）
+    chapters: Annotated[dict[str, dict[str, Any]], _merge_chapters]
 
     # 流控层
     current_chapter: str
@@ -89,22 +107,23 @@ class ProposalState(MessagesState):
 class ChapterSubgraphState(MessagesState):
     """章节子图状态 — 参数化复用，服务于 8 个章节。
 
-    使用与主图相同的 key 名（共享键模式），
-    这样子图输出能直接传播回主图状态。
+    必须包含子图节点需要读取的所有主图字段（共享键模式），
+    否则数据无法从主图传入子图。
     """
 
-    # 当前处理的章节编号
+    # ── 从主图继承的字段（必须在此声明才能传入子图） ──
+    research_topic: str
+    keywords: list[str]
+    chapters: Annotated[dict[str, dict[str, Any]], _merge_chapters]
+    completed_chapters: list[str]
+    all_chapters_complete: bool
+
+    # ── 子图专用字段 ──
     current_chapter: str
-
-    # 章节草稿
     chapter_draft: str
-
-    # 对话历史（MessagesState 已提供 messages）
-    # 用户审核决定
     user_decision: str
-
-    # 是否已完成
     chapter_approved: bool
+    route_target: str
 
     # LangGraph 内置
     is_last_step: IsLastStep

@@ -52,8 +52,9 @@ def parse_intent(user_input: str) -> dict[str, str | list[str]]:
     Raises:
         RuntimeError: LLM 调用失败或 JSON 解析失败时抛出
     """
+    print("开始解析用户意图...")
     llm = get_llm(model=LLM_MODEL, temperature=0.3)
-
+    print("LLM 客户端初始化完成。")
     system_prompt = (
         "你是一个专业的科研项目分析助手。你的任务是从用户的描述中提取：\n"
         "1. research_topic：一句话概括研究主题（不超过30字）\n"
@@ -65,10 +66,12 @@ def parse_intent(user_input: str) -> dict[str, str | list[str]]:
     human_prompt = f"用户输入：\n{user_input}"
 
     try:
+        print("开始调用 LLM 进行意图解析...")
         response = llm.invoke([
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": human_prompt},
         ])
+        print("LLM 调用完成。")
     except Exception as e:
         raise RuntimeError(f"LLM 意图解析调用失败: {e}")
 
@@ -88,7 +91,7 @@ def parse_intent(user_input: str) -> dict[str, str | list[str]]:
         research_topic = user_input[:50]
     if not keywords:
         keywords = user_input.split()[:5]
-
+    print("用户意图解析完成。")
     return {
         "research_topic": research_topic,
         "keywords": keywords,

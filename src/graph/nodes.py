@@ -3,7 +3,7 @@
 包含主图和子图的所有节点函数：
 - 子图节点：generate_draft_node, review_node, route_decision_node,
              mark_chapter_complete_node, revise_draft_node
-- 主图节点：parse_intent_node, retrieve_papers_node,
+- 主图节点：parse_intent_node,
              route_next_chapter_node, finalize_proposal_node,
              global_review_node, process_global_feedback_node
 """
@@ -27,7 +27,6 @@ from src.prompts.system_prompts import (
     REVISION_SYSTEM,
 )
 from src.services.intent_parser import parse_intent
-from src.services.paper_retrieval import format_references, search_papers
 from src.state.schemas import ChapterData
 
 
@@ -44,12 +43,7 @@ def generate_draft_node(state: dict[str, Any]) -> dict[str, Any]:
     chapter_id = state.get("current_chapter", "1")
     research_topic = state.get("research_topic", "")
     keywords = state.get("keywords", [])
-    formatted_references = state.get("formatted_references", "")
     chapters = state.get("chapters", {})
-
-    # Token 控制：限制参考文献长度，避免超长输入
-    if len(formatted_references) > 3000:
-        formatted_references = formatted_references[:3000] + "\n...（参考文献过长，已截断）"
 
     # 生成已写章节摘要
     chapter_summaries = _build_chapter_summaries(chapters, chapter_id)
@@ -59,7 +53,6 @@ def generate_draft_node(state: dict[str, Any]) -> dict[str, Any]:
         chapter_id=chapter_id,
         research_topic=research_topic,
         keywords=", ".join(keywords),
-        formatted_references=formatted_references,
         chapter_summaries=chapter_summaries,
     )
 
@@ -78,6 +71,8 @@ def generate_draft_node(state: dict[str, Any]) -> dict[str, Any]:
     chapter_data = ChapterData()
     chapter_data.draft = draft
     chapter_data.version = 1
+    # draft_history 从空开始，只有在用户修订时才追加旧版到历史
+    # （避免与当前最终稿重复）
     chapter_data.conversation_history = [
         {"role": "system", "content": prompt},
         {"role": "assistant", "content": draft},
@@ -202,6 +197,12 @@ def revise_draft_node(state: dict[str, Any]) -> dict[str, Any]:
             f"错误信息：{e}"
         )
 
+    # 将当前草稿存入历史版本存档（修订前存档旧版）
+    chapter_data.draft_history.append({
+        "version": chapter_data.version,
+        "draft": chapter_data.draft,
+    })
+
     chapter_data.draft = revised_draft
     chapter_data.version += 1
     chapter_data.conversation_history.extend([
@@ -241,26 +242,6 @@ def parse_intent_node(state: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def retrieve_papers_node(state: dict[str, Any]) -> dict[str, Any]:
-    """检索文献并格式化引用。
-
-    包含错误处理：检索失败时返回空列表。
-    """
-    keywords = state.get("keywords", [])
-
-    try:
-        papers = search_papers(keywords)
-    except Exception as e:
-        papers = []
-
-    formatted_refs = format_references(papers)
-
-    return {
-        "papers": papers,
-        "formatted_references": formatted_refs,
-    }
-
-
 def route_next_chapter_node(state: dict[str, Any]) -> dict[str, Any]:
     """路由到下一个待完成的章节子图。
 
@@ -290,7 +271,6 @@ def finalize_proposal_node(state: dict[str, Any]) -> dict[str, Any]:
     """整合所有章节，生成完整的申请书。"""
     chapters = state.get("chapters", {})
     research_topic = state.get("research_topic", "")
-    formatted_references = state.get("formatted_references", "")
 
     parts = []
     parts.append("# 国家自然科学基金申请书\n\n")
@@ -302,11 +282,6 @@ def finalize_proposal_node(state: dict[str, Any]) -> dict[str, Any]:
         parts.append(f"## {chapter_title}\n\n")
         parts.append(f"{chapter_data.draft}\n\n")
         parts.append("---\n\n")
-
-    if formatted_references:
-        parts.append("## 参考文献\n\n")
-        parts.append(formatted_references)
-        parts.append("\n")
 
     full_proposal = "".join(parts)
 
