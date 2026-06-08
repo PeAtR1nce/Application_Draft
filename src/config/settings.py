@@ -8,7 +8,7 @@
 # DashScope OpenAI 兼容 API 端点
 LLM_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 # 请替换为您的 DashScope API Key
-LLM_API_KEY = "sk-2caf93a70e7b440ab430b3d637172295"#193AKI_KEY
+LLM_API_KEY = "API_KEY"
 # 模型名称
 LLM_MODEL = "qwen3.6-plus"
 # 生成温度（创造性写作稍高，结构化内容偏低）
